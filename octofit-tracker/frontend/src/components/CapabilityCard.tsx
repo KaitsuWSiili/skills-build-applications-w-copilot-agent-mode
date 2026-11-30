@@ -1,11 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { getJson } from '../api/client.js';
 
 type Props<T> = {
   title: string;
   description: string;
-  endpoint: string;
-  dataKey: string;
+  loadData: () => Promise<T[]>;
   emptyMessage: string;
   renderItem: (item: T) => ReactNode;
 };
@@ -18,8 +16,7 @@ type RequestState<T> =
 export function CapabilityCard<T>({
   title,
   description,
-  endpoint,
-  dataKey,
+  loadData,
   emptyMessage,
   renderItem,
 }: Props<T>) {
@@ -29,13 +26,10 @@ export function CapabilityCard<T>({
     let active = true;
     setState({ status: 'loading' });
 
-    getJson<Record<string, unknown>>(endpoint)
-      .then((response) => {
-        const items = response[dataKey];
-        if (!Array.isArray(items)) {
-          throw new Error(`The API response did not include ${dataKey}.`);
-        }
-        if (active) setState({ status: 'success', items: items as T[] });
+    loadData()
+      .then((items) => {
+        if (!Array.isArray(items)) throw new Error('The API response did not include a valid list.');
+        if (active) setState({ status: 'success', items });
       })
       .catch((error: unknown) => {
         if (active) {
@@ -49,7 +43,7 @@ export function CapabilityCard<T>({
     return () => {
       active = false;
     };
-  }, [dataKey, endpoint]);
+  }, [loadData]);
 
   return (
     <section className="card h-100">
